@@ -81,7 +81,8 @@ class VC:
                 # temp_node_num = temp_node_num + 1000
                 # raise ValueError("Temp node num already exists")
                 return False
-            node = Node(temp_node_num, self._num_gpus_per_node, self._num_gpus_per_node)
+            # node = Node(temp_node_num, self._num_gpus_per_node, self._num_gpus_per_node)
+            node = Node(temp_node_num, self._num_gpus_per_node, self._num_cpus_per_node)
             self.node_list.append(node)
         self.node_num = self.node_num + change_node_num
         self.total_gpus = self._num_gpus_per_node * self.node_num
