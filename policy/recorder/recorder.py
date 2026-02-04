@@ -43,6 +43,32 @@ class Recorder:
                                    len(self.policy.run_list[vc_name]), len(self.policy.guar_que_list[vc_name]),
                                    len(self.policy.spot_que_list[vc_name]), vc.node_num,
                                    vc.consolidate_node_num(), vc.shared_node_num()])
+            if vc_name == 'A10':
+                # fth 打印
+                vc_total_gpus = vc.total_gpus
+                vc_idle_gpus = vc.vc_free_gpus()
+                vc_used_gpus = vc_total_gpus - vc_idle_gpus
+                vc_guar_gpu_request = self.policy.gpu_request_dict[vc_name]["HP"]
+                vc_spot_gpu_request = self.policy.gpu_request_dict[vc_name]["Spot"]
+                vc_num_running_jobs = len(self.policy.run_list[vc_name])
+                # vc_num_end_jobs = len(self.policy.end_list[vc_name])
+                vc_num_end_jobs = self.policy.end_job_num # TODO fth debug 改成vc的而不是总的jobs数目
+                vc_num_guar_que_jobs = len(self.policy.guar_que_list[vc_name]) 
+                vc_num_spot_que_jobs = len(self.policy.spot_que_list[vc_name])
+                # vc_num_event_jobs = len(self.policy.event_jobs) # TODO fth debug 改成vc的而不是总的jobs数目
+                # vc_total_jobs = self.policy.total_job_num # TODO fth debug 改成vc的而不是总的jobs数目
+                vc_total_job = len(self.policy.trace.job_list)
+                vc_num_not_arrived_jobs = self.policy.not_arrived_job_num
+                # job 等待的 + 运行的 + 结束的 = 总的job数目
+                print(f"fth debug time({self.policy.time}) vc_num_not_arrived_jobs({vc_num_not_arrived_jobs}) + vc_num_end_jobs({vc_num_end_jobs}) + vc_num_running_jobs({vc_num_running_jobs}) + vc_num_guar_que_jobs({vc_num_guar_que_jobs}) + vc_num_spot_que_jobs({vc_num_spot_que_jobs}) == vc_total_job({vc_total_job})")
+                print(f"fth debug time({self.policy.time}) vc_used_gpus({vc_used_gpus}) == vc_guar_gpu_request({vc_guar_gpu_request}) + vc_spot_gpu_request({vc_spot_gpu_request})")
+                '''
+                assert vc_num_not_arrived_jobs + vc_num_end_jobs + vc_num_running_jobs + vc_num_guar_que_jobs + vc_num_spot_que_jobs == vc_total_job , \
+                    f"fth debug: vc_name: {vc_name}, vc_num_not_arrived_jobs:{vc_num_not_arrived_jobs} vc_num_end_jobs: {vc_num_end_jobs}, vc_num_running_jobs: {vc_num_running_jobs}, vc_num_guar_que_jobs: {vc_num_guar_que_jobs}, vc_num_spot_que_jobs: {vc_num_spot_que_jobs}, vc_total_job: {vc_total_job}"
+                assert vc_used_gpus == vc_guar_gpu_request + vc_spot_gpu_request ,\
+                    f"fth debug: vc_name: {vc_name}, vc_used_gpus: {vc_used_gpus}, vc_guar_gpu_request: {vc_guar_gpu_request}, vc_spot_gpu_request: {vc_spot_gpu_request}"
+                '''
+            
 
         update_vc_record_df = pd.DataFrame(columns=self.vc_record_columns, data=vc_record_data)
         update_record_df = update_vc_record_df.groupby(["time"]).agg(
@@ -60,6 +86,7 @@ class Recorder:
         update_org_request_df = pd.DataFrame(columns=self.org_request_columns, data=org_request_data)
         self.org_request_df_list.append(update_org_request_df)
 
+
     def agg_seq_recorder(self):
         vc_record_df = pd.concat(self.vc_record_df_list)
         record_df = pd.concat(self.record_df_list)
@@ -67,6 +94,7 @@ class Recorder:
         self.vc_record_df_list = [vc_record_df]
         self.record_df_list = [record_df]
         self.org_request_df_list = [org_request_df]
+        print(f"fth debug len(self.vc_record_df_list)={len(self.vc_record_df_list)} len(self.record_df_list)={len(self.record_df_list)} len(self.org_request_df_list)={len(self.org_request_df_list)} self.vc_record_df_list={self.vc_record_df_list} self.record_df_list={self.record_df_list} self.org_request_df_list={self.org_request_df_list}")
         return self.process_seq_data(org_request_df)
 
     def process_seq_data(self, org_request_df):
@@ -83,6 +111,7 @@ class Recorder:
             org_data[org] = pd.Series(data=data[data.org_key == org].gpu_request.to_list(),
                                       index=data[data.org_key == org]['time'])
         org_data.fillna(0.0, inplace=True)
+        print(f"fth debug: len(org_data)={len(org_data)} org_data={org_data}")
         return org_data
 
     def log_recorder(self, policy_name, log_range, spot_quota_record=None):

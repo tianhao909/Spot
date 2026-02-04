@@ -1,0 +1,18 @@
+./data/*
+
+fth_test/*
+
+# # Added rule to ignore all *fth.py files
+# *fth.py
+# # Added rule to recursively ignore all *fth.py files in all directories
+# **/*fth.py
+
+data/*
+
+checkpoints/*
+
+**/__pycache__/
+*.pyc
+*.pyo
+
+log/*

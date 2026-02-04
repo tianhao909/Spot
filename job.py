@@ -43,5 +43,6 @@ class Trace:
         cluster_trace = Trace()
         for job in self.job_list:
            cluster_trace.append_job(job)
+           print(f"fth debug: Job ID: {job.get('job_id', 'N/A')}, Submit Time: {job.get('submit_time', 'N/A')}")
         cluster_trace.sort_jobs("submit_time")
         return cluster_trace

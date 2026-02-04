@@ -13,20 +13,64 @@ class SpotScheduler(Policy):
 
     def simulate(self):
         prev_index = 0
+        # self.time = 1
+        # self.time = 1295880
+        # self.time = 1296000
+        # self.time = 13219200 # 153 * 86400
+        # self.time = 13132800 # 152 * 86400
+        self.time = 13046400 # 151 * 86400
+        # 1709294400  2024-03-01 20:00:00
+        # self.time = 1709294300
+        
+        # self.time = ((self.args.log_range[0] // 86400) - 1) * 86400 # fth add
+        # 本来是 156天 改成14天 试试
+        # self.time = ((self.args.log_range[0] // 86400) - 14) * 86400 # fth add
+        # self.time = ((self.args.log_range[0] // 86400) - 8) * 86400 # fth add
 
+        print(f"fth debug self.end_job_num={self.end_job_num} self.total_job_num={self.total_job_num}")
         while self.end_job_num != self.total_job_num:
 
             """0. Update Spot Quota"""
             if self.time % 300 == 0:
+                # # fth log_range[0]=13219200.0 log_range[1]=15897599.0
+                # 13219200.0 - 86400 = 13218340.0
+                # 13219200.0 / 86400 = 153
+                # 1296000-120= 1295880
+                # 86400*14=1296000 
+                # 15*86400=1296000
+                # 13218340.0 / 86400 = 14
                 if self.args.log_range[0] <= self.time <= self.args.log_range[1]:
                     now_timestamp = pd.Timestamp(self.args.trace_range[0]) + pd.Timedelta(seconds=self.time)
                     self.logger.info(
                         f"{self.cluster_name} | Simulation Time: {now_timestamp}"
                     )
                     org_request_df = self.recorder.agg_seq_recorder()
+                    # if self.time > 0: # fth add
+                    #     org_request_df = self.recorder.agg_seq_recorder()
+                    # 一是准确预测HP任务的GPU需求 GPU需求估计器（GPU Demand Estimator，GDE）
+                        # GDE的功能：通过分析GPU使用模式、时间特征、业务元数据 以及不同业务单元的差异化需求建模，采用“组织分解时序预测方法”（Organization-Decomposed Time-Series Prediction Approach），对HP任务未来的GPU需求概率分布 进行建模
+                        # 86400 表示天 
+                    
+                    '''
+                    # fth 先别trian了试试，不train这个GDE看看能不能运行                       
+                    if self.time % 86400 == 0:
+                    # if self.time % 86400 == 0 and self.time > 0:
+                        self.estimator.train(org_request_df, now_timestamp)
+                        
+                    # 二是随HP任务动态调整 抢占式任务的配额； 抢占式配额分配器（Spot Quota Allocator，SQA）
+                        # SQA的功能：通过“驱逐感知反馈机制”（Eviction-Aware Feedback Mechanism）动态调整抢占式任务的GPU配额。它整合GPU需求 预测结果、集群实时状态 和抢占式任务的服务等级目标（SLO），确定 最优配额上限。
+                    # self.update_spot_quota(org_request_df, now_timestamp)
+                    # if self.time > 0: # fth add
+                    if self.time >= 86400 : #至少train 一次
+                        self.update_spot_quota(org_request_df, now_timestamp)
+                    '''
+                    print(f"fth debug self.time={self.time} org_request_df={org_request_df} now_timestamp={now_timestamp}")
                     if self.time % 86400 == 0:
                         self.estimator.train(org_request_df, now_timestamp)
                     self.update_spot_quota(org_request_df, now_timestamp)
+                    
+                # 三是在必要时以最小成本 抢占抢占式任务。 抢占式任务调度器（Preemptive Task Scheduler，PTS）
+                # PTS的功能：实现高效的调度策略，优先采用非抢占式分配，同时支持可控的抢占操作。
                 for vc_name in self.guar_que_list:
                     vc = self.cluster.vc_dict[vc_name]
                     vc.update_eviction_score(self.time)
@@ -61,6 +105,8 @@ class SpotScheduler(Policy):
                 if job["submit_time"] <= self.time:
                     self.pend_job(job)
                     prev_index = idx + 1
+                    self.arrived_job_num += 1
+                    self.not_arrived_job_num = self.total_job_num - self.arrived_job_num
                 elif job["submit_time"] > self.time:
                     prev_index = idx
                     break

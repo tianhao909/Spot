@@ -40,6 +40,11 @@ class Policy:
         self.time_df = None
 
         self.vc_echo_scaling = False
+        
+        # fth add
+        self.arrived_job_num = 0
+        # self.not_arrived_job_num = 0
+        self.not_arrived_job_num = self.total_job_num - self.arrived_job_num
 
     def init_placer(self):
         vc_placer = {}

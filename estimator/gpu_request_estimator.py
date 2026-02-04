@@ -33,6 +33,7 @@ def data_provider(args, flag, data, timestamp):
         freq=freq,
         scale=args.scaling
     )
+    print(f"fth debug shuffle_flag={shuffle_flag} flag={flag}")
     data_loader = DataLoader(
         data_set,
         batch_size=batch_size,

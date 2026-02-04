@@ -50,8 +50,9 @@ def trace_process(dir, date_range, log_range):
                  "cpu_request", "submit_time", "duration", "job_type"],
     )
     df["submit_time"] = df["submit_time"].astype(float)
+    print(f"fth debug: {len(df)} jobs in the original log")
     df = df[(df["job_type"] == "HP") | ((df["submit_time"] >= log_range[0]) & (df["submit_time"] <= log_range[1]))]
-
+    assert len(df) > 0, "fth debug: No job in the log range"
     # df = df[df["gpu_model"] == "A100-SXM4-80GB"]
 
     df["job_index"] = df.index
@@ -70,8 +71,12 @@ def trace_process(dir, date_range, log_range):
 
     # Slicing simulation part
     end = (pd.Timestamp(date_range[1]) - pd.Timestamp(date_range[0])).total_seconds()
+    print("fth debug: 所有 submit_time 值:")
+    for idx, time_val in df["submit_time"].items():
+        print(f"  fth debug: Index {idx}: {time_val}")
     df = df[(df["submit_time"] >= 0) & (df["submit_time"] <= end)]
-
+    assert len(df) > 0, f"fth debug: No job in the log range"
+    
     df.sort_values(by="submit_time", inplace=True)
     df.reset_index(inplace=True, drop=True)
 
@@ -79,7 +84,11 @@ def trace_process(dir, date_range, log_range):
 
 def trace_parser(df):
     trace = Trace()
-
+    # print(df) # fth
+    # 将DataFrame输出到日志文件而不是控制台
+    df.to_csv("fth_job_trace_output.csv", index=False)
+    print(f"fth: Job trace information saved to job_trace_output.csv with {len(df)} rows")
+ 
     for _, series in df.iterrows():
         trace.append_job(Job(series))
     trace.sort_jobs("submit_time")

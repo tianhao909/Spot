@@ -27,12 +27,22 @@ def main(args):
 
     log_range = ((pd.Timestamp(log_range[0]) - pd.Timestamp(trace_range[0])).total_seconds(),
                  (pd.Timestamp(log_range[1]) - pd.Timestamp(trace_range[0])).total_seconds())
+    
+    # fth 修改log_range的开头和结尾
+    # log_range = (0,
+    #              (pd.Timestamp(log_range[1]) - pd.Timestamp(trace_range[0])).total_seconds())
+    
 
     trace_df = utils.trace_process(args.trace_dir, trace_range, log_range)
 
     logger.info(f"Total Job Number in Cluster Training: {len(trace_df)}")
 
     trace = utils.trace_parser(trace_df)
+    for job in trace.job_list:
+        # print(f"fth debug job['type]={job['type']}")
+        if job['type'] == 'SPOT':
+            job['type'] = 'Spot'
+        print(f"fth debug job['type]={job['type']}")
     args.trace_range = trace_range
     args.log_range = log_range
 
@@ -71,6 +81,15 @@ if __name__ == "__main__":
     parser.add_argument('--freq', type=str, default='h',
                         help='freq for time features encoding, options:[s:secondly, t:minutely, h:hourly, d:daily, b:business days, w:weekly, m:monthly], you can also use more detailed freq like 15min or 3h')
     parser.add_argument('--checkpoints', type=str, default='./checkpoints/', help='location of model checkpoints')
+    
+    # fth add
+    # 根据代码上下文，embed 参数用于控制时间特征编码的方式，有以下选项：
+    # timeF: 时间特征编码（默认）
+    # fixed: 固定编码
+    # learned: 学习编码
+    # 这个参数在时间序列预测模型中很常见，用于指定如何处理时间相关的特征。
+    parser.add_argument('--embed', type=str, default='timeF', 
+                        help='time features encoding, options:[timeF, fixed, learned]')
 
     # forecasting task
     parser.add_argument('--seq_len', type=int, default=672, help='input sequence length')
